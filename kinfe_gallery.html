@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Knife Gallery — 세계의 나이프 사진 모음</title>
+  <style>
+  :root{
+    --bg:#f6f7fb;--card:#ffffff;--text:#111;--muted:#666;
+    --accent:#d64545;--shadow:0 6px 18px rgba(15,20,30,0.08);--radius:12px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;font-family:Inter,system-ui,"Noto Sans KR";background:var(--bg);color:var(--text);
+    -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;line-height:1.4;padding-bottom:40px;}
+  .site-header{max-width:1100px;margin:24px auto;padding:20px;background:linear-gradient(180deg,#fff 0%,#fbfbff 100%);
+    border-radius:14px;box-shadow:var(--shadow);}
+  .site-header h1{margin:0;font-size:1.6rem}
+  .subtitle{margin:6px 0 12px;color:var(--muted);font-size:0.95rem}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .controls input[type="search"]{flex:1 1 300px;padding:10px 12px;border-radius:10px;
+    border:1px solid #e5e7ef;background:var(--card);}
+  .toggles{display:flex;gap:8px;flex-wrap:wrap}
+  .toggles label{font-size:0.85rem;color:var(--muted);display:flex;align-items:center;gap:6px}
+  button{background:var(--card);border:1px solid #e6e7ef;padding:8px 10px;border-radius:10px;cursor:pointer}
+  #themeToggle{font-size:1.1rem}
+  .gallery{max-width:1100px;margin:18px auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));
+    gap:14px;align-items:start}
+  .card{background:var(--card);border-radius:12px;overflow:hidden;box-shadow:var(--shadow);
+    display:flex;flex-direction:column;transition:transform .15s ease}
+  .card:hover{transform:translateY(-6px)}
+  .thumb{width:100%;height:150px;object-fit:cover;display:block}
+  .card-body{padding:10px 12px}
+  .card h3{margin:0;font-size:1rem}
+  .meta{font-size:0.85rem;color:var(--muted);margin-top:6px}
+  .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;
+    background:rgba(6,8,12,0.6);z-index:1200;}
+  .modal[aria-hidden="false"]{display:flex}
+  .modal figure{margin:0;max-width:90%;max-height:90%;}
+  .modal img{display:block;max-width:100%;max-height:80vh;border-radius:8px;
+    box-shadow:0 20px 50px rgba(0,0,0,0.45);}
+  .modal figcaption{margin-top:8px;color:#fff;text-align:center}
+  .modal-close{position:absolute;top:22px;right:22px;background:transparent;color:#fff;border:none;font-size:22px}
+  .modal-nav{position:absolute;top:50%;transform:translateY(-50%);background:transparent;color:#fff;
+    border:none;font-size:34px;padding:8px 12px}
+  #prevBtn{left:16px} #nextBtn{right:16px}
+  .site-footer{max-width:1100px;margin:20px auto;color:var(--muted);font-size:0.85rem;text-align:center}
+  body.dark{--bg:#0b0c10;--card:#0f1115;--text:#e8eef8;--muted:#aeb6c5;--accent:#ff6b6b;
+    --shadow:0 8px 30px rgba(0,0,0,0.6);}
+  @media (max-width:560px){.controls{flex-direction:column;align-items:stretch}.thumb{height:140px}}
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <h1>Knife Gallery 🔪</h1>
+    <p class="subtitle">전 세계의 다양한 나이프를 카테고리별로 탐색하세요.</p>
+    <div class="controls">
+      <input id="search" type="search" placeholder="나이프 이름 또는 키워드로 검색" />
+      <div class="toggles">
+        <label><input type="checkbox" id="filter-folding" checked /> Folding</label>
+        <label><input type="checkbox" id="filter-fixed" checked /> Fixed</label>
+        <label><input type="checkbox" id="filter-traditional" checked /> Traditional</label>
+        <label><input type="checkbox" id="filter-tactical" checked /> Tactical</label>
+      </div>
+      <button id="shuffleBtn">Shuffle</button>
+      <button id="themeToggle">🌙</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="gallery" class="gallery" aria-live="polite"></section>
+    <footer class="site-footer"><small>이미지는 Unsplash 검색 결과(데모용). 상업 사용 전 라이선스 확인 바랍니다.</small></footer>
+  </main>
+
+  <div id="modal" class="modal" aria-hidden="true" role="dialog" aria-label="이미지 상세 보기">
+    <button class="modal-close">✕</button>
+    <figure><img id="modalImg" alt=""><figcaption id="modalCaption"></figcaption></figure>
+    <button id="prevBtn" class="modal-nav">‹</button>
+    <button id="nextBtn" class="modal-nav">›</button>
+  </div>
+
+<script>
+<script>
+const KNIVES = [
+  {
+    id:'karambit',
+    name:'Karambit',
+    category:'folding',
+    origin:'Indonesia / Malaysia',
+    img:'https://upload.wikimedia.org/wikipedia/commons/4/44/Karambit2.jpg'
+  },
+  {
+    id:'balisong',
+    name:'Balisong (Butterfly)',
+    category:'folding',
+    origin:'Philippines',
+    img:'https://upload.wikimedia.org/wikipedia/commons/a/a1/Balisong.jpg'
+  },
+  {
+    id:'kukri',
+    name:'Kukri',
+    category:'fixed',
+    origin:'Nepal (Gurkha)',
+    img:'https://upload.wikimedia.org/wikipedia/commons/f/fd/Gurkha_kukri.jpg'
+  },
+  {
+    id:'bowie',
+    name:'Bowie Knife',
+    category:'fixed',
+    origin:'USA',
+    img:'https://upload.wikimedia.org/wikipedia/commons/4/48/Bowie_knife_19th_century.jpg'
+  },
+  {
+    id:'tanto',
+    name:'Tantō',
+    category:'traditional',
+    origin:'Japan',
+    img:'https://upload.wikimedia.org/wikipedia/commons/4/4e/Tanto_blade.jpg'
+  },
+  {
+    id:'kris',
+    name:'Kris / Keris',
+    category:'traditional',
+    origin:'Indonesia',
+    img:'https://upload.wikimedia.org/wikipedia/commons/6/6f/Keris_Indonesia_2.jpg'
+  },
+  {
+    id:'puukko',
+    name:'Puukko',
+    category:'traditional',
+    origin:'Finland',
+    img:'https://upload.wikimedia.org/wikipedia/commons/3/3a/Puukko.jpg'
+  },
+  {
+    id:'tactical',
+    name:'Tactical Knife',
+    category:'tactical',
+    origin:'Modern',
+    img:'https://upload.wikimedia.org/wikipedia/commons/8/87/Tactical_knife.jpg'
+  },
+  {
+    id:'chef',
+    name:'Chef Knife (Santoku)',
+    category:'fixed',
+    origin:'Global',
+    img:'https://upload.wikimedia.org/wikipedia/commons/2/2c/Chefs_knife.jpg'
+  }
+];
+
+function renderList(list){
+  const gallery=document.getElementById('gallery');
+  gallery.innerHTML='';
+  list.forEach((k,i)=>{
+    const card=document.createElement('article');
+    card.className='card';
+    const img=document.createElement('img');
+    img.className='thumb';
+    img.src=k.img;
+    img.alt=k.name;
+    const body=document.createElement('div');
+    body.className='card-body';
+    const h3=document.createElement('h3');
+    h3.textContent=k.name;
+    const meta=document.createElement('div');
+    meta.className='meta';
+    meta.textContent=`${k.origin} • ${k.category}`;
+    body.append(h3,meta);
+    card.append(img,body);
+    gallery.append(card);
+  });
+}
+
+renderList(KNIVES);
+</script>
+</script>
+</body>
+</html>
